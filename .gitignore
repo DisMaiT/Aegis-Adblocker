@@ -1,0 +1,5 @@
+node_modules/
+lists/
+package.json
+package-lock.json
+*.zip

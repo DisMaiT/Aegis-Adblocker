@@ -1,0 +1,17 @@
+[
+ {
+  "id": "ads_1",
+  "enabled": true,
+  "path": "rules/ads_1.json"
+ },
+ {
+  "id": "ads_2",
+  "enabled": true,
+  "path": "rules/ads_2.json"
+ },
+ {
+  "id": "privacy_1",
+  "enabled": true,
+  "path": "rules/privacy_1.json"
+ }
+]

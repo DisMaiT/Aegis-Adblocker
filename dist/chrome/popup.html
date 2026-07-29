@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0f1117; --card: #181b24; --card2: #1e2230;
+    --text: #e7e9f0; --muted: #8b90a3;
+    --accent: #6366f1; --accent2: #a5b4fc; --green: #34d399; --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 320px; background: var(--bg); color: var(--text);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px;
+  }
+  header svg { flex: none; }
+  header .name { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
+  header .tag { margin-left: auto; font-size: 10px; color: var(--muted); }
+
+  .site {
+    margin: 0 12px; padding: 12px 14px; background: var(--card); border-radius: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .site .host {
+    font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+  }
+  .site .state { font-size: 11px; color: var(--muted); }
+
+  .switch { position: relative; width: 42px; height: 24px; flex: none; cursor: pointer; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #3a3f52; border-radius: 24px; transition: .18s;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    left: 3px; top: 3px; background: #fff; transition: .18s;
+  }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider::before { transform: translateX(18px); }
+
+  .counters { display: flex; gap: 8px; margin: 10px 12px 0; }
+  .counter {
+    flex: 1; background: var(--card); border-radius: 12px; padding: 10px 12px; text-align: center;
+  }
+  .counter .n { font-size: 20px; font-weight: 800; color: var(--accent2); }
+  .counter .l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+  .lifetime {
+    margin: 10px 12px 0; background: var(--card); border-radius: 12px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .lifetime canvas { flex: none; }
+  .legend { flex: 1; font-size: 11px; }
+  .legend div { display: flex; align-items: center; gap: 6px; margin: 3px 0; color: var(--muted); }
+  .legend .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .legend b { color: var(--text); margin-left: auto; }
+  .lifetime .total { text-align: center; }
+  .lifetime .total .n { font-size: 16px; font-weight: 800; }
+  .lifetime .total .l { font-size: 9px; color: var(--muted); }
+
+  .actions { display: flex; gap: 8px; margin: 10px 12px 12px; }
+  button.act {
+    flex: 1; background: var(--card2); color: var(--text); border: 0; border-radius: 10px;
+    padding: 9px 6px; font: 600 12px system-ui, sans-serif; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  button.act:hover { background: #262b3d; }
+  button.act svg { flex: none; }
+
+  .restricted { margin: 10px 12px; padding: 10px 12px; background: var(--card); border-radius: 10px;
+    color: var(--muted); font-size: 12px; text-align: center; }
+  .off-banner { margin: 10px 12px 0; padding: 8px 12px; border-radius: 10px; background: #2b1d1d;
+    color: var(--red); font-size: 12px; text-align: center; display: none; }
+</style>
+</head>
+<body>
+  <header>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="url(#g)"/>
+      <path d="M8.5 12l2.3 2.3 4.7-4.6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="g" x1="4" y1="2" x2="20" y2="22">
+        <stop stop-color="#818cf8"/><stop offset="1" stop-color="#4f46e5"/>
+      </linearGradient></defs>
+    </svg>
+    <span class="name">Aegis</span>
+    <label class="switch" title="Enable/disable everywhere">
+      <input type="checkbox" id="globalToggle">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <div class="off-banner" id="offBanner">Aegis is paused everywhere</div>
+
+  <div class="site" id="siteCard">
+    <div style="flex:1;min-width:0">
+      <div class="host" id="host">…</div>
+      <div class="state" id="siteState">Protected</div>
+    </div>
+    <label class="switch" title="Enable/disable on this site">
+      <input type="checkbox" id="siteToggle">
+      <span class="slider"></span>
+    </label>
+  </div>
+  <div class="restricted" id="restricted" style="display:none">
+    This page can't be filtered (browser or internal page).
+  </div>
+
+  <div class="counters">
+    <div class="counter"><div class="n" id="cBlocked">0</div><div class="l">Blocked here</div></div>
+    <div class="counter"><div class="n" id="cHidden">0</div><div class="l">Hidden here</div></div>
+  </div>
+
+  <div class="lifetime">
+    <canvas id="donut" width="76" height="76"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="total"><div class="n" id="lifeTotal">0</div><div class="l">ALL TIME</div></div>
+  </div>
+
+  <div class="actions">
+    <button class="act" id="pickBtn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <path d="M3 3l8 18 2.5-7.5L21 11 3 3z" stroke-linejoin="round"/>
+      </svg>
+      Hide element
+    </button>
+    <button class="act" id="optionsBtn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 005 12a7 7 0 00.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0019 12z"/>
+      </svg>
+      Settings
+    </button>
+  </div>
+<script src="popup.js"></script>
+</body>
+</html>

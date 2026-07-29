@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Aegis — Settings</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #181b24; --card2: #1e2230; --text: #e7e9f0;
+    --muted: #8b90a3; --accent: #6366f1; --accent2: #a5b4fc; --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.55 system-ui, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 22px; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .sub { color: var(--muted); margin-bottom: 26px; font-size: 13px; }
+  section { background: var(--card); border-radius: 14px; padding: 20px 22px; margin-bottom: 18px; }
+  h2 { font-size: 15px; margin-bottom: 4px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+  textarea {
+    width: 100%; min-height: 120px; background: var(--card2); border: 1px solid #2a2f42;
+    color: var(--text); border-radius: 10px; padding: 10px 12px;
+    font: 12.5px/1.6 ui-monospace, Menlo, Consolas, monospace; resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  button {
+    background: var(--accent); color: #fff; border: 0; border-radius: 9px; padding: 8px 16px;
+    font: 600 13px system-ui, sans-serif; cursor: pointer; margin-top: 10px;
+  }
+  button.ghost { background: var(--card2); }
+  button.danger { background: #7f1d1d; }
+  button:hover { filter: brightness(1.12); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .statgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 8px; }
+  .stat { background: var(--card2); border-radius: 10px; padding: 12px 14px; }
+  .stat .n { font-size: 20px; font-weight: 800; color: var(--accent2); }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  ul.plain { list-style: none; margin-top: 8px; }
+  ul.plain li {
+    display: flex; align-items: center; gap: 8px; background: var(--card2);
+    border-radius: 8px; padding: 7px 12px; margin-bottom: 6px; font-size: 13px;
+  }
+  ul.plain li code { color: var(--accent2); font-size: 12px; overflow-wrap: anywhere; }
+  ul.plain li .host { font-weight: 600; }
+  ul.plain button { margin: 0 0 0 auto; padding: 3px 10px; font-size: 11px; background: #374151; flex: none; }
+  .empty { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+  .footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 30px; }
+  #saveNote { color: #34d399; font-size: 12px; margin-left: 8px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="url(#g)"/>
+      <path d="M8.5 12l2.3 2.3 4.7-4.6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="g" x1="4" y1="2" x2="20" y2="22">
+        <stop stop-color="#818cf8"/><stop offset="1" stop-color="#4f46e5"/>
+      </linearGradient></defs>
+    </svg>
+    Aegis Settings
+  </h1>
+  <div class="sub">Free forever. No accounts, no telemetry, no donation nags.</div>
+
+  <section>
+    <h2>Protection</h2>
+    <label class="check"><input type="checkbox" id="optEnabled"> Enable blocking everywhere</label>
+    <label class="check"><input type="checkbox" id="optCosmetics"> Hide ad elements on pages (cosmetic filtering)</label>
+    <label class="check"><input type="checkbox" id="optBadge"> Show blocked counter on the toolbar icon</label>
+  </section>
+
+  <section>
+    <h2>Statistics</h2>
+    <div class="statgrid" id="statGrid"></div>
+    <button class="danger" id="resetStats">Reset statistics</button>
+  </section>
+
+  <section>
+    <h2>Paused sites (allowlist)</h2>
+    <div class="hint">Aegis is turned off on these sites. Add one domain per line or use the popup toggle.</div>
+    <ul class="plain" id="allowList"></ul>
+    <div class="row">
+      <input type="text" id="allowInput" placeholder="example.com" style="flex:1;background:var(--card2);
+        border:1px solid #2a2f42;color:var(--text);border-radius:9px;padding:8px 12px;font:13px system-ui">
+      <button id="allowAdd" style="margin-top:0">Add</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>My hidden elements</h2>
+    <div class="hint">Rules created with the element picker. Remove any that break a page.</div>
+    <ul class="plain" id="cosmeticList"></ul>
+    <div class="empty" id="cosmeticEmpty">Nothing yet — use “Hide element” in the popup to zap anything.</div>
+  </section>
+
+  <section>
+    <h2>Custom filter rules</h2>
+    <div class="hint">
+      One rule per line, AdBlock-style: <code>||annoying-ads.example^</code>,
+      <code>@@||good-site.example^</code> to allow, options like <code>$script,third-party,domain=example.com</code>.
+    </div>
+    <textarea id="customRules" spellcheck="false" placeholder="||example-ads.com^&#10;/banner728x90.$image"></textarea>
+    <button id="saveRules">Save rules</button><span id="saveNote">Saved ✓</span>
+  </section>
+
+  <section>
+    <h2>Backup</h2>
+    <div class="hint">Export or import all settings, custom rules, and your allowlist as JSON.</div>
+    <div class="row">
+      <button class="ghost" id="exportBtn">Export settings</button>
+      <button class="ghost" id="importBtn">Import settings</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </section>
+
+  <div class="footer">
+    Aegis · MIT licensed · Filter data from <b>EasyList</b> &amp; <b>EasyPrivacy</b> (GPLv3 / CC BY-SA 3.0)<br>
+    100% local — nothing ever leaves your browser.
+  </div>
+</div>
+<script src="options.js"></script>
+</body>
+</html>

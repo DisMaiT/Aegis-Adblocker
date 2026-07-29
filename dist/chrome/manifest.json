@@ -1,0 +1,85 @@
+{
+ "name": "Aegis Ad Blocker",
+ "short_name": "Aegis",
+ "version": "1.0.1",
+ "description": "Fast, free, private ad & tracker blocking with element zapping and live stats. No accounts, no telemetry, no nags.",
+ "manifest_version": 3,
+ "icons": {
+  "16": "icons/icon16.png",
+  "32": "icons/icon32.png",
+  "48": "icons/icon48.png",
+  "128": "icons/icon128.png"
+ },
+ "action": {
+  "default_popup": "popup.html",
+  "default_icon": {
+   "16": "icons/icon16.png",
+   "32": "icons/icon32.png",
+   "48": "icons/icon48.png",
+   "128": "icons/icon128.png"
+  }
+ },
+ "options_ui": {
+  "page": "options.html",
+  "open_in_tab": true
+ },
+ "content_scripts": [
+  {
+   "matches": [
+    "http://*/*",
+    "https://*/*"
+   ],
+   "js": [
+    "content.js"
+   ],
+   "run_at": "document_start",
+   "all_frames": true
+  },
+  {
+   "matches": [
+    "*://www.youtube.com/*",
+    "*://m.youtube.com/*",
+    "*://music.youtube.com/*"
+   ],
+   "js": [
+    "yt.js"
+   ],
+   "run_at": "document_start",
+   "world": "MAIN"
+  }
+ ],
+ "declarative_net_request": {
+  "rule_resources": [
+   {
+    "id": "ads_1",
+    "enabled": true,
+    "path": "rules/ads_1.json"
+   },
+   {
+    "id": "ads_2",
+    "enabled": true,
+    "path": "rules/ads_2.json"
+   },
+   {
+    "id": "privacy_1",
+    "enabled": true,
+    "path": "rules/privacy_1.json"
+   }
+  ]
+ },
+ "minimum_chrome_version": "121",
+ "background": {
+  "service_worker": "background.js"
+ },
+ "permissions": [
+  "declarativeNetRequest",
+  "declarativeNetRequestFeedback",
+  "storage",
+  "tabs",
+  "scripting",
+  "webNavigation"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ]
+}
