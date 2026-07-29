@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 rulesets = json.load(open(os.path.join(SRC, "rules", "rulesets.json")))
 

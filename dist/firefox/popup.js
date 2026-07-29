@@ -58,10 +58,43 @@ function drawDonut(byCat, hidden) {
   }
 }
 
+function specialForHost(host) {
+  if (/(^|\.)youtube\.com$/.test(host) || /(^|\.)youtube-nocookie\.com$/.test(host))
+    return "YouTube ad-blocking active";
+  if (/(^|\.)primevideo\.com$/.test(host) || /(^|\.)amazon\.[a-z.]+$/.test(host))
+    return "Prime Video ad-speed active";
+  return null;
+}
+
 async function refresh() {
+  // version badge straight from the manifest — always reflects the installed build
+  const version = (() => { try { return api.runtime.getManifest().version; } catch (e) { return null; } })();
+  if (version) {
+    $("ver").textContent = "v" + version;
+    // glow + "updated" the first time the popup opens after a new build is loaded
+    try {
+      const { meta } = await api.storage.local.get("meta");
+      const lastSeen = meta && meta.lastSeenVersion;
+      if (lastSeen && lastSeen !== version) {
+        $("ver").textContent = "v" + version + " · updated";
+        $("ver").classList.add("fresh");
+      }
+      await api.storage.local.set({ meta: Object.assign({}, meta, { lastSeenVersion: version }) });
+    } catch (e) {}
+  }
+
   state = await api.runtime.sendMessage({ type: "getPopupState" });
   $("globalToggle").checked = state.enabled;
   $("offBanner").style.display = state.enabled ? "none" : "block";
+
+  const special = state.enabled && !state.siteAllowed && !state.restricted
+    ? specialForHost(state.host) : null;
+  if (special) {
+    $("specialText").textContent = special;
+    $("special").style.display = "flex";
+  } else {
+    $("special").style.display = "none";
+  }
 
   if (state.restricted) {
     $("siteCard").style.display = "none";
