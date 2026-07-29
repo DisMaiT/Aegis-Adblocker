@@ -68,6 +68,16 @@
     <label class="check"><input type="checkbox" id="optEnabled"> Enable blocking everywhere</label>
     <label class="check"><input type="checkbox" id="optCosmetics"> Hide ad elements on pages (cosmetic filtering)</label>
     <label class="check"><input type="checkbox" id="optBadge"> Show blocked counter on the toolbar icon</label>
+    <label class="check"><input type="checkbox" id="optAnnoyances"> Block annoyances — cookie banners, newsletter pop-ups, social widgets</label>
+    <label class="check"><input type="checkbox" id="optCleanUrls"> Clean URLs — strip tracking parameters (utm_*, gclid, fbclid…) from links you open</label>
+  </section>
+
+  <section>
+    <h2>Filter updates</h2>
+    <div class="hint">Aegis ships with full filter lists built in, and can fetch what's new from
+      EasyList/EasyPrivacy weekly — no rebuild needed. <span id="updStatus"></span></div>
+    <label class="check"><input type="checkbox" id="optAutoUpdate"> Check for new filters weekly</label>
+    <button id="updateNow">Update filter lists now</button><span id="updNote" style="color:#34d399;font-size:12px;margin-left:8px"></span>
   </section>
 
   <section>

@@ -50,6 +50,23 @@ await page.waitForTimeout(2500);
 const results = await page.evaluate(() => window.results);
 console.log("network results:", results);
 
+// URL cleaning: navigation with tracking params should be redirected to a clean URL
+const page2 = await ctx.newPage();
+await page2.goto("http://localhost:8931/?utm_source=test&utm_campaign=x&keep=1").catch(() => {});
+await page2.waitForTimeout(600);
+const cleanedUrl = page2.url();
+const cleaned = !cleanedUrl.includes("utm_source") && cleanedUrl.includes("keep=1");
+console.log("url cleaning:", cleanedUrl, cleaned ? "(CLEANED ok)" : "(NOT cleaned!)");
+
+// anti-adblock stubs present in MAIN world
+const stubs = await page2.evaluate(() => ({
+  googletag: typeof window.googletag === "object" && !!window.googletag.apiReady,
+  adsbygoogle: typeof window.adsbygoogle !== "undefined",
+  canRunAds: window.canRunAds === true,
+}));
+console.log("stubs:", stubs);
+await page2.close();
+
 const adVisible = await page.evaluate(() => {
   const el = document.getElementById("adEl");
   return el ? getComputedStyle(el).display : "missing";
@@ -74,7 +91,8 @@ console.log("options rendered, stat tiles:", statCount, "errors:", errors);
 
 const pass =
   results?.ad === "blocked" && results?.ga === "blocked" && results?.own === "loaded" &&
-  adVisible === "none" && rulesets.length >= 3 && errors.length === 0;
+  adVisible === "none" && rulesets.length >= 5 && errors.length === 0 &&
+  cleaned && stubs.googletag && stubs.adsbygoogle && stubs.canRunAds;
 console.log(pass ? "E2E: PASS" : "E2E: FAIL");
 await ctx.close();
 server.close();

@@ -5,11 +5,24 @@ No accounts, no telemetry, no "please donate" popups — ever. MIT licensed.
 
 ## What's inside
 
-- **~73,600 network blocking rules** compiled from EasyList + EasyPrivacy into the
-  browser's native `declarativeNetRequest` engine — the browser itself drops ad and
-  tracker requests before they leave your machine, with essentially zero JS overhead.
-- **~22,000 cosmetic rules** (13.6k generic + 6.7k site-specific) that hide ad
-  containers, sponsored blocks, and leftover empty frames.
+- **~77,000 network blocking rules** compiled from EasyList + EasyPrivacy +
+  Fanboy Annoyance/Social/Cookie lists into the browser's native
+  `declarativeNetRequest` engine — the browser itself drops ad and tracker
+  requests before they leave your machine, with essentially zero JS overhead.
+- **~49,000 cosmetic rules** that hide ad containers, sponsored blocks,
+  cookie-consent banners, newsletter pop-ups, and social-media widgets.
+- **YouTube video-ad handling** — ad data is pruned from YouTube's player
+  responses before the page reads them, with an auto-skip fallback for
+  anything that slips through.
+- **URL cleaning** — tracking parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`,
+  and ~35 more) are stripped from links as you navigate, natively via DNR.
+- **Anti-adblock countermeasures** — blocked ad SDKs (googletag, adsbygoogle,
+  ga/gtag) are replaced with quiet stubs so "disable your ad blocker" walls and
+  page errors are far less likely.
+- **Self-updating filters** — a weekly background check fetches what's new in
+  EasyList/EasyPrivacy upstream, diffs it against the compiled-in lists via
+  fingerprints, and applies just the new rules dynamically. Manual "update now"
+  button in Settings, and a toggle to turn the weekly check off.
 - **Element picker** — click "Hide element" in the popup, point at anything on a
   page, and zap it forever (saved per-site, manageable in Settings).
 - **Per-site toggle & allowlist** — one switch in the popup pauses Aegis on a site.

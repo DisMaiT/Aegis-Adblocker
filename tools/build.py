@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 
 rulesets = json.load(open(os.path.join(SRC, "rules", "rulesets.json")))
 
@@ -27,6 +27,11 @@ COMMON = {
         "run_at": "document_start",
         "all_frames": True,
     }, {
+        "matches": ["http://*/*", "https://*/*"],
+        "js": ["stubs.js"],
+        "run_at": "document_start",
+        "world": "MAIN",
+    }, {
         "matches": ["*://www.youtube.com/*", "*://m.youtube.com/*", "*://music.youtube.com/*"],
         "js": ["yt.js"],
         "run_at": "document_start",
@@ -40,7 +45,7 @@ chrome.update({
     "minimum_chrome_version": "121",
     "background": {"service_worker": "background.js"},
     "permissions": ["declarativeNetRequest", "declarativeNetRequestFeedback",
-                    "storage", "tabs", "scripting", "webNavigation"],
+                    "storage", "tabs", "scripting", "webNavigation", "alarms"],
     "host_permissions": ["<all_urls>"],
 })
 
@@ -48,7 +53,7 @@ firefox = dict(COMMON)
 firefox.update({
     "background": {"scripts": ["background.js"]},
     "permissions": ["declarativeNetRequest", "storage", "tabs", "scripting",
-                    "webNavigation", "webRequest"],
+                    "webNavigation", "webRequest", "alarms"],
     "host_permissions": ["<all_urls>"],
     "browser_specific_settings": {
         "gecko": {
@@ -59,7 +64,7 @@ firefox.update({
     },
 })
 
-FILES = ["background.js", "content.js", "yt.js", "popup.html", "popup.js",
+FILES = ["background.js", "content.js", "yt.js", "stubs.js", "popup.html", "popup.js",
          "options.html", "options.js"]
 
 def make_icons(icon_dir):

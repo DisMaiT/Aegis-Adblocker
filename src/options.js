@@ -4,12 +4,17 @@ const $ = (id) => document.getElementById(id);
 
 async function load() {
   const d = await api.storage.local.get(["settings", "allowlist", "customRules", "customCosmetic", "stats"]);
-  const settings = d.settings ?? { enabled: true, cosmetics: true, badge: true };
+  const settings = Object.assign(
+    { enabled: true, cosmetics: true, badge: true, annoyances: true, cleanUrls: true, autoUpdate: true },
+    d.settings ?? {});
   const stats = d.stats ?? { blocked: 0, hidden: 0, byCat: {}, since: 0, days: {} };
 
   $("optEnabled").checked = settings.enabled;
   $("optCosmetics").checked = settings.cosmetics;
   $("optBadge").checked = settings.badge;
+  $("optAnnoyances").checked = settings.annoyances;
+  $("optCleanUrls").checked = settings.cleanUrls;
+  $("optAutoUpdate").checked = settings.autoUpdate;
   $("customRules").value = d.customRules ?? "";
 
   // stats
@@ -72,7 +77,32 @@ async function load() {
   $("cosmeticEmpty").style.display = any ? "none" : "block";
 }
 
-for (const [id, key] of [["optEnabled", "enabled"], ["optCosmetics", "cosmetics"], ["optBadge", "badge"]]) {
+async function loadUpdateStatus() {
+  const st = await api.runtime.sendMessage({ type: "getUpdateStatus" });
+  const el = $("updStatus");
+  if (st && st.last) {
+    const days = Math.round((Date.now() - st.last) / 86400000);
+    el.textContent = `Last checked ${days === 0 ? "today" : days + " day(s) ago"} — ` +
+      `${st.extraNet} extra network rules, ${st.extraCos} extra cosmetic rules active.`;
+  } else {
+    el.textContent = "Not checked yet — running on the built-in lists.";
+  }
+}
+loadUpdateStatus();
+
+$("updateNow").addEventListener("click", async () => {
+  const note = $("updNote");
+  note.textContent = "Checking…";
+  const r = await api.runtime.sendMessage({ type: "updateFilters" });
+  note.textContent = r && r.ok ? `Done — ${r.newNet} new network, ${r.newCos} new cosmetic ✓`
+                               : "Could not update (offline?)";
+  loadUpdateStatus();
+  setTimeout(() => (note.textContent = ""), 6000);
+});
+
+for (const [id, key] of [["optEnabled", "enabled"], ["optCosmetics", "cosmetics"], ["optBadge", "badge"],
+                         ["optAnnoyances", "annoyances"], ["optCleanUrls", "cleanUrls"],
+                         ["optAutoUpdate", "autoUpdate"]]) {
   $(id).addEventListener("change", async (e) => {
     const d = await api.storage.local.get("settings");
     const settings = d.settings ?? { enabled: true, cosmetics: true, badge: true };

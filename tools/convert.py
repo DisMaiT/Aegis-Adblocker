@@ -234,12 +234,65 @@ def convert_cosmetic_files(files, generic, domain_map, unhide_map,
                     stats["cos_generic"] += 1
 
 
+# Tracking params stripped from navigations (URL cleaning)
+TRACKING_PARAMS = [
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id",
+    "utm_name", "utm_cid", "utm_reader", "utm_viz_id", "utm_pubreferrer", "utm_swu",
+    "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "fbclid", "msclkid", "yclid",
+    "twclid", "ttclid", "li_fat_id", "igshid", "mc_eid", "mc_cid", "mkt_tok",
+    "_hsenc", "_hsmi", "hsCtaTracking", "vero_id", "vero_conv", "oly_anon_id",
+    "oly_enc_id", "rb_clickid", "s_cid", "ml_subscriber", "ml_subscriber_hash",
+    "ceid", "spm", "scid",
+]
+
+def build_cleanurl_ruleset(rules_dir):
+    rules = []
+    rid = 1
+    for p in TRACKING_PARAMS:
+        rules.append({
+            "id": rid, "priority": 1,
+            "action": {"type": "redirect",
+                       "redirect": {"transform": {"queryTransform": {"removeParams": [p]}}}},
+            "condition": {"urlFilter": p + "=", "isUrlFilterCaseSensitive": False,
+                          "resourceTypes": ["main_frame"]},
+        })
+        rid += 1
+    with open(os.path.join(rules_dir, "cleanurl_1.json"), "w") as f:
+        json.dump(rules, f, separators=(",", ":"))
+    return [("cleanurl_1", "cleanurl_1.json", len(rules))]
+
+
+def fp(line):
+    # two 32-bit FNV-1a passes with different offsets -> 16 hex chars
+    # (fast enough to run as plain Number math in the extension's JS)
+    data = line.encode("utf-8", "replace")
+    h1, h2 = 0x811C9DC5, 0xCBF29CE4
+    for b in data:
+        h1 = ((h1 ^ b) * 0x01000193) & 0xFFFFFFFF
+        h2 = ((h2 ^ b) * 0x01000193) & 0xFFFFFFFF
+    return format(h1, "08x") + format(h2, "08x")
+
+FINGERPRINTS = set()
+
+def fingerprint_files(files):
+    for path in files:
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("!") and not line.startswith("["):
+                    FINGERPRINTS.add(fp(line))
+
+
 def main():
     repo, out = sys.argv[1], sys.argv[2]
     rules_dir = os.path.join(out, "rules")
     os.makedirs(rules_dir, exist_ok=True)
     el = lambda *n: [os.path.join(repo, "easylist", x) for x in n]
     ep = lambda *n: [os.path.join(repo, "easyprivacy", x) for x in n]
+    fb = lambda *n: [os.path.join(repo, "fanboy-addon", x) for x in n]
+    ck = lambda *n: [os.path.join(repo, "easylist_cookie", x) for x in n]
 
     global COSMETIC_DISABLE
     COSMETIC_DISABLE = set()
@@ -263,8 +316,18 @@ def main():
                          if f.endswith(".txt") and "cname" not in f
                          and "abp" not in f and "international" not in f})
 
+    annoy_files = (fb("fanboy_annoyance_general_block.txt", "fanboy_annoyance_specific_block.txt",
+                      "fanboy_annoyance_thirdparty.txt", "fanboy_annoyance_allowlist.txt",
+                      "fanboy_social_general_block.txt", "fanboy_social_specific_block.txt",
+                      "fanboy_social_thirdparty.txt", "fanboy_social_allowlist.txt",
+                      "fanboy_newsletter_general_block.txt", "fanboy_newsletter_allowlist.txt")
+                   + ck("easylist_cookie_general_block.txt", "easylist_cookie_specific_block.txt",
+                        "easylist_cookie_thirdparty.txt", "easylist_cookie_allowlist.txt"))
+
     ads = convert_network_files([p for p in ads_files if os.path.exists(p)], rules_dir, "ads")
     priv = convert_network_files(priv_files, rules_dir, "privacy")
+    annoy = convert_network_files([p for p in annoy_files if os.path.exists(p)], rules_dir, "annoy")
+    clean = build_cleanurl_ruleset(rules_dir)
 
     generic, generic_unhide = set(), set()
     domain_map, unhide_map, generic_except = {}, {}, []
@@ -272,6 +335,37 @@ def main():
                    "easylist_allowlist_general_hide.txt")
     convert_cosmetic_files([p for p in cos_files if os.path.exists(p)],
                            generic, domain_map, unhide_map, generic_unhide, generic_except)
+
+    # annoyance cosmetics compiled separately so they can be toggled
+    a_generic, a_generic_unhide = set(), set()
+    a_domain_map, a_unhide_map, a_generic_except = {}, {}, []
+    annoy_cos_files = (fb("fanboy_annoyance_general_hide.txt", "fanboy_annoyance_specific_hide.txt",
+                          "fanboy_annoyance_allowlist_general_hide.txt",
+                          "fanboy_social_general_hide.txt", "fanboy_social_specific_hide.txt",
+                          "fanboy_social_allowlist_general_hide.txt",
+                          "fanboy_newsletter_general_hide.txt",
+                          "fanboy_newsletter_allowlist_general_hide.txt")
+                       + ck("easylist_cookie_general_hide.txt", "easylist_cookie_specific_hide.txt",
+                            "easylist_cookie_allowlist_general_hide.txt"))
+    convert_cosmetic_files([p for p in annoy_cos_files if os.path.exists(p)],
+                           a_generic, a_domain_map, a_unhide_map, a_generic_unhide, a_generic_except)
+    a_generic -= a_generic_unhide
+    with open(os.path.join(rules_dir, "annoy_generic.css"), "w") as f:
+        gs = sorted(a_generic)
+        CH = 400
+        for i in range(0, len(gs), CH):
+            f.write(",\n".join(gs[i:i + CH]))
+            f.write("\n{display:none!important}\n")
+    with open(os.path.join(rules_dir, "annoy_cosmetic.json"), "w") as f:
+        json.dump({"domains": a_domain_map, "unhide": a_unhide_map,
+                   "genericExcept": a_generic_except, "disabled": []},
+                  f, separators=(",", ":"))
+
+    # fingerprints of every source line we have already processed (for self-update diffing)
+    fingerprint_files(list(ads_files) + list(priv_files) + list(annoy_files)
+                      + list(cos_files) + list(annoy_cos_files))
+    with open(os.path.join(rules_dir, "fingerprints.json"), "w") as f:
+        json.dump(sorted(FINGERPRINTS), f, separators=(",", ":"))
 
     # remove generic-unhide selectors from the generic set
     generic -= generic_unhide
@@ -294,14 +388,16 @@ def main():
 
     manifest_rulesets = [
         {"id": rid, "enabled": True, "path": f"rules/{fname}"}
-        for rid, fname, _n in ads + priv
+        for rid, fname, _n in ads + priv + annoy + clean
     ]
     with open(os.path.join(out, "rules", "rulesets.json"), "w") as f:
         json.dump(manifest_rulesets, f, indent=1)
 
     print(json.dumps(stats, indent=1))
-    for rid, fname, n in ads + priv:
+    for rid, fname, n in ads + priv + annoy + clean:
         print(f"  ruleset {rid}: {n} rules")
+    print(f"  annoyance generic selectors: {len(a_generic)}")
+    print(f"  fingerprints: {len(FINGERPRINTS)}")
     print(f"  generic selectors: {len(gen_sorted)}")
     print(f"  domain-specific cosmetic domains: {len(domain_map)}")
 

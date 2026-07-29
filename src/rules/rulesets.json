@@ -13,5 +13,15 @@
   "id": "privacy_1",
   "enabled": true,
   "path": "rules/privacy_1.json"
+ },
+ {
+  "id": "annoy_1",
+  "enabled": true,
+  "path": "rules/annoy_1.json"
+ },
+ {
+  "id": "cleanurl_1",
+  "enabled": true,
+  "path": "rules/cleanurl_1.json"
  }
 ]

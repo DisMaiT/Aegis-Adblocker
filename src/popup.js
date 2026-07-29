@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 const CATS = [
   { key: "ads", label: "Ads", color: "#818cf8" },
   { key: "privacy", label: "Trackers", color: "#34d399" },
+  { key: "annoy", label: "Annoyances", color: "#f472b6" },
   { key: "custom", label: "Custom", color: "#fbbf24" },
 ];
 

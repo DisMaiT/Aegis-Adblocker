@@ -1,7 +1,7 @@
 {
  "name": "Aegis Ad Blocker",
  "short_name": "Aegis",
- "version": "1.0.1",
+ "version": "1.1.0",
  "description": "Fast, free, private ad & tracker blocking with element zapping and live stats. No accounts, no telemetry, no nags.",
  "manifest_version": 3,
  "icons": {
@@ -37,6 +37,17 @@
   },
   {
    "matches": [
+    "http://*/*",
+    "https://*/*"
+   ],
+   "js": [
+    "stubs.js"
+   ],
+   "run_at": "document_start",
+   "world": "MAIN"
+  },
+  {
+   "matches": [
     "*://www.youtube.com/*",
     "*://m.youtube.com/*",
     "*://music.youtube.com/*"
@@ -64,6 +75,16 @@
     "id": "privacy_1",
     "enabled": true,
     "path": "rules/privacy_1.json"
+   },
+   {
+    "id": "annoy_1",
+    "enabled": true,
+    "path": "rules/annoy_1.json"
+   },
+   {
+    "id": "cleanurl_1",
+    "enabled": true,
+    "path": "rules/cleanurl_1.json"
    }
   ]
  },
@@ -78,7 +99,8 @@
   "tabs",
   "scripting",
   "webNavigation",
-  "webRequest"
+  "webRequest",
+  "alarms"
  ],
  "host_permissions": [
   "<all_urls>"

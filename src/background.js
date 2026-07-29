@@ -8,31 +8,48 @@ const isChromeStats = !!(api.declarativeNetRequest && api.declarativeNetRequest.
 
 /* ---------------- storage helpers ---------------- */
 const DEFAULTS = {
-  settings: { enabled: true, cosmetics: true, badge: true },
+  settings: { enabled: true, cosmetics: true, badge: true,
+              annoyances: true, cleanUrls: true, autoUpdate: true },
   allowlist: [],
   customRules: "",
   customCosmetic: {},           // { host: [selector, ...] }  ("*" = every site)
-  stats: { blocked: 0, hidden: 0, byCat: { ads: 0, privacy: 0, custom: 0 }, since: 0, days: {} },
+  stats: { blocked: 0, hidden: 0, byCat: { ads: 0, privacy: 0, custom: 0, annoy: 0 }, since: 0, days: {} },
+  filterUpdate: { last: 0, extraNet: 0, extraCos: 0, seen: [] },
+  extraCosmetic: { generic: [], domains: {} },   // from self-updates
 };
 
 async function getStore(keys) {
   const data = await api.storage.local.get(keys ?? Object.keys(DEFAULTS));
   const out = {};
   for (const k of keys ?? Object.keys(DEFAULTS)) {
-    out[k] = data[k] !== undefined ? data[k] : structuredClone(DEFAULTS[k]);
+    const def = DEFAULTS[k];
+    if (data[k] === undefined) {
+      out[k] = structuredClone(def);
+    } else if (def && typeof def === "object" && !Array.isArray(def)) {
+      out[k] = Object.assign(structuredClone(def), data[k]); // fill new keys for older installs
+    } else {
+      out[k] = data[k];
+    }
   }
   return out;
 }
 const setStore = (obj) => api.storage.local.set(obj);
 
 /* ---------------- cosmetic data (lazy-loaded, cached in memory) ---------------- */
-let cosmeticData = null;
+let cosmeticData = null, annoyCosmeticData = null;
 async function loadCosmetic() {
   if (!cosmeticData) {
     const res = await fetch(api.runtime.getURL("rules/cosmetic.json"));
     cosmeticData = await res.json();
   }
   return cosmeticData;
+}
+async function loadAnnoyCosmetic() {
+  if (!annoyCosmeticData) {
+    const res = await fetch(api.runtime.getURL("rules/annoy_cosmetic.json"));
+    annoyCosmeticData = await res.json();
+  }
+  return annoyCosmeticData;
 }
 
 function hostChain(host) {
@@ -47,20 +64,31 @@ const hostMatches = (host, domain) =>
 
 async function selectorsForHost(host) {
   const data = await loadCosmetic();
-  const { customCosmetic } = await getStore(["customCosmetic"]);
+  const { customCosmetic, settings, extraCosmetic } =
+    await getStore(["customCosmetic", "settings", "extraCosmetic"]);
   const chain = hostChain(host);
   let hide = [], unhide = [];
-  for (const h of chain) {
-    if (data.domains[h]) hide = hide.concat(data.domains[h]);
-    if (data.unhide[h]) unhide = unhide.concat(data.unhide[h]);
-    if (customCosmetic[h]) hide = hide.concat(customCosmetic[h]);
-  }
+  const applyMap = (d) => {
+    for (const h of chain) {
+      if (d.domains[h]) hide = hide.concat(d.domains[h]);
+      if (d.unhide[h]) unhide = unhide.concat(d.unhide[h]);
+    }
+    for (const [sel, excluded] of d.genericExcept ?? []) {
+      if (!excluded.some((x) => hostMatches(host, x))) hide.push(sel);
+    }
+  };
+  applyMap(data);
+  if (settings.annoyances) applyMap(await loadAnnoyCosmetic());
+  for (const h of chain) if (customCosmetic[h]) hide = hide.concat(customCosmetic[h]);
   if (customCosmetic["*"]) hide = hide.concat(customCosmetic["*"]);
-  for (const [sel, excluded] of data.genericExcept ?? []) {
-    if (!excluded.some((d) => hostMatches(host, d))) hide.push(sel);
+  // selectors gained from self-updates
+  if (extraCosmetic.generic?.length) hide = hide.concat(extraCosmetic.generic);
+  for (const h of chain) {
+    if (extraCosmetic.domains?.[h]) hide = hide.concat(extraCosmetic.domains[h]);
   }
   const genericDisabled = (data.disabled ?? []).some((d) => hostMatches(host, d));
-  return { hide: [...new Set(hide)], unhide: [...new Set(unhide)], genericDisabled };
+  return { hide: [...new Set(hide)], unhide: [...new Set(unhide)], genericDisabled,
+           annoyances: settings.annoyances };
 }
 
 /* ---------------- allowlist & global toggle via dynamic DNR rules ---------------- */
@@ -93,17 +121,37 @@ async function rebuildDynamicRules() {
       addRules.push(rule);
     });
   }
+  if (settings.enabled) {
+    const extras = await getExtraNetRules();
+    extras.forEach((rule) => addRules.push(rule));
+  }
   await api.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
 
-  // master switch: enable/disable static rulesets
-  const rulesets = (await api.declarativeNetRequest.getEnabledRulesets?.()) ?? [];
-  const all = await api.declarativeNetRequest.getAvailableStaticRulesets?.();
-  if (all) {
+  // enable/disable static rulesets per settings (master + per-feature toggles)
+  const all = (await api.declarativeNetRequest.getAvailableStaticRulesets?.()) ?? [];
+  if (all.length) {
+    const want = (id) => {
+      if (!settings.enabled) return false;
+      if (id.startsWith("annoy")) return settings.annoyances;
+      if (id.startsWith("cleanurl")) return settings.cleanUrls;
+      return true;
+    };
     await api.declarativeNetRequest.updateEnabledRulesets({
-      disableRulesetIds: settings.enabled ? [] : rulesets,
-      enableRulesetIds: settings.enabled ? all.filter((id) => !rulesets.includes(id)) : [],
+      disableRulesetIds: all.filter((id) => !want(id)),
+      enableRulesetIds: all.filter(want),
     }).catch(() => {});
   }
+}
+
+/* dynamic network rules gained from filter self-updates (kept in storage) */
+const EXTRA_ID_BASE = 20000;
+const EXTRA_MAX = 2500;
+async function getExtraNetRules() {
+  const { filterUpdate } = await getStore(["filterUpdate"]);
+  const lines = filterUpdate.netLines ?? [];
+  const rules = parseUserRules(lines.join("\n")).slice(0, EXTRA_MAX);
+  rules.forEach((r, i) => { r.id = EXTRA_ID_BASE + i; });
+  return rules;
 }
 
 /* Minimal ABP-subset parser for user network rules */
@@ -213,7 +261,9 @@ async function pollMatchedRules() {
       if (info.timeStamp <= seenStamp) continue;
       maxStamp = Math.max(maxStamp, info.timeStamp);
       const rs = info.rule.rulesetId || "";
-      const cat = rs.startsWith("ads") ? "ads" : rs.startsWith("privacy") ? "privacy" : "custom";
+      const cat = rs.startsWith("ads") ? "ads"
+        : rs.startsWith("privacy") || rs.startsWith("cleanurl") ? "privacy"
+        : rs.startsWith("annoy") ? "annoy" : "custom";
       perTab.set(info.tabId, (perTab.get(info.tabId) ?? 0) + 1);
       await bumpTotals("blocked", 1, cat);
     }
@@ -251,6 +301,104 @@ if (!isChromeStats && api.webRequest) {
   }, { urls: ["<all_urls>"] });
 }
 
+/* ---------------- self-updating filters ---------------- */
+const LIST_SOURCES = [
+  ["easylist", "easylist/easylist_adservers.txt"],
+  ["easylist", "easylist/easylist_adservers_popup.txt"],
+  ["easylist", "easylist/easylist_general_block.txt"],
+  ["easylist", "easylist/easylist_specific_block.txt"],
+  ["easylist", "easylist/easylist_thirdparty.txt"],
+  ["easylist", "easylist/easylist_allowlist.txt"],
+  ["easylist", "easylist/easylist_general_hide.txt"],
+  ["easylist", "easylist/easylist_specific_hide.txt"],
+  ["easyprivacy", "easyprivacy/easyprivacy_general.txt"],
+  ["easyprivacy", "easyprivacy/easyprivacy_specific.txt"],
+  ["easyprivacy", "easyprivacy/easyprivacy_thirdparty.txt"],
+  ["easyprivacy", "easyprivacy/easyprivacy_trackingservers.txt"],
+  ["easyprivacy", "easyprivacy/easyprivacy_trackingservers_thirdparty.txt"],
+];
+const RAW_BASE = "https://raw.githubusercontent.com/easylist/easylist/master/";
+
+/* two 32-bit FNV-1a passes — must match tools/convert.py fp() */
+const _enc = new TextEncoder();
+function fpLine(line) {
+  const bytes = _enc.encode(line);
+  let h1 = 0x811c9dc5, h2 = 0xcbf29ce4;
+  for (let i = 0; i < bytes.length; i++) {
+    h1 = Math.imul(h1 ^ bytes[i], 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ bytes[i], 0x01000193) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+
+let updating = false;
+async function updateFilters(manual = false) {
+  if (updating) return { ok: false, reason: "already running" };
+  updating = true;
+  try {
+    const { settings, filterUpdate, extraCosmetic } =
+      await getStore(["settings", "filterUpdate", "extraCosmetic"]);
+    if (!manual && !settings.autoUpdate) return { ok: false, reason: "disabled" };
+    const bundled = new Set(await (await fetch(api.runtime.getURL("rules/fingerprints.json"))).json());
+    const seen = new Set(filterUpdate.seen ?? []);
+    const netLines = filterUpdate.netLines ?? [];
+    const domains = extraCosmetic.domains ?? {};
+    let generic = extraCosmetic.generic ?? [];
+    let newNet = 0, newCos = 0;
+
+    const texts = await Promise.all(LIST_SOURCES.map(async ([, path]) => {
+      try {
+        const res = await fetch(RAW_BASE + path, { cache: "no-cache" });
+        return res.ok ? await res.text() : "";
+      } catch (e) { return ""; }
+    }));
+    for (const text of texts) {
+      if (!text) continue;
+      for (let raw of text.split("\n")) {
+        const line = raw.trim();
+        if (!line || line.startsWith("!") || line.startsWith("[")) continue;
+        const f = fpLine(line);
+        if (bundled.has(f) || seen.has(f)) continue;
+        seen.add(f);
+        if (line.includes("#@#") || line.includes("#?#") || line.includes("#$#")) continue;
+        if (line.includes("##")) {
+          const [doms, sel] = line.split("##", 2);
+          if (!sel || /[{}]/.test(sel) || /[^\x20-\x7e]/.test(sel)) continue;
+          if (sel.includes("+js(") || sel.startsWith("^")) continue;
+          const pos = doms ? doms.split(",").map((d) => d.trim()).filter((d) => d && !d.startsWith("~")) : [];
+          if (pos.length) {
+            for (const d of pos) {
+              domains[d] = domains[d] ?? [];
+              if (domains[d].length < 50) domains[d].push(sel);
+            }
+          } else if (generic.length < 3000) {
+            generic.push(sel);
+          }
+          newCos++;
+        } else {
+          if (netLines.length < EXTRA_MAX) { netLines.push(line); newNet++; }
+        }
+      }
+    }
+    generic = [...new Set(generic)];
+    const seenArr = [...seen].slice(-40000);
+    await setStore({
+      filterUpdate: { last: Date.now(), extraNet: netLines.length,
+                      extraCos: generic.length, seen: seenArr, netLines },
+      extraCosmetic: { generic, domains },
+    });
+    await rebuildDynamicRules();
+    return { ok: true, newNet, newCos };
+  } finally {
+    updating = false;
+  }
+}
+
+api.alarms?.create("aegis-filter-update", { periodInMinutes: 60 * 24 * 7, delayInMinutes: 15 });
+api.alarms?.onAlarm.addListener((a) => {
+  if (a.name === "aegis-filter-update") updateFilters(false);
+});
+
 /* ---------------- tab lifecycle ---------------- */
 api.tabs.onRemoved.addListener((tabId) => tabCounts.delete(tabId));
 api.webNavigation?.onCommitted.addListener((d) => {
@@ -275,10 +423,12 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const active = settings.enabled && settings.cosmetics && !allowed;
         if (active && sender.tab) {
           const target = { tabId: sender.tab.id, frameIds: [sender.frameId ?? 0] };
-          const { hide, unhide, genericDisabled } = await selectorsForHost(host);
+          const { hide, unhide, genericDisabled, annoyances } = await selectorsForHost(host);
           try {
             if (!genericDisabled) {
-              await api.scripting.insertCSS({ target, files: ["rules/generic.css"] });
+              const files = ["rules/generic.css"];
+              if (annoyances) files.push("rules/annoy_generic.css");
+              await api.scripting.insertCSS({ target, files });
             }
             if (hide.length) {
               const css = chunkCss(hide, "display:none!important");
@@ -364,6 +514,17 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         await rebuildDynamicRules();
         sendResponse({ ok: true });
         break;
+      case "updateFilters": {
+        const result = await updateFilters(true);
+        sendResponse(result);
+        break;
+      }
+      case "getUpdateStatus": {
+        const { filterUpdate } = await getStore(["filterUpdate"]);
+        sendResponse({ last: filterUpdate.last, extraNet: filterUpdate.extraNet ?? 0,
+                       extraCos: filterUpdate.extraCos ?? 0 });
+        break;
+      }
       default:
         sendResponse({ ok: false });
     }
