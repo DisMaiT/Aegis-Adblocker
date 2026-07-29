@@ -1,110 +1,147 @@
-# Aegis Ad Blocker
+# 🛡️ Aegis Ad Blocker
 
-A fast, free, private ad & tracker blocker for Chrome/Edge/Brave and Firefox.
-No accounts, no telemetry, no "please donate" popups — ever. MIT licensed.
+A fast, free, private ad & tracker blocker for **Chrome / Edge / Brave** and **Firefox**.
+No accounts, no telemetry, no "please donate" pop-ups — ever. MIT licensed, 100% local.
 
-## What's inside
+---
 
-- **~77,000 network blocking rules** compiled from EasyList + EasyPrivacy +
-  Fanboy Annoyance/Social/Cookie lists into the browser's native
-  `declarativeNetRequest` engine — the browser itself drops ad and tracker
-  requests before they leave your machine, with essentially zero JS overhead.
-- **~49,000 cosmetic rules** that hide ad containers, sponsored blocks,
-  cookie-consent banners, newsletter pop-ups, and social-media widgets.
-- **YouTube video-ad handling** — ad data is pruned from YouTube's player
-  responses before the page reads them, with an auto-skip fallback for
-  anything that slips through.
-- **Prime Video ad shortener** — Prime stitches ads into the DRM video stream so
-  they can't be removed, but it honors playback speed: Aegis detects the ad break
-  and runs it at 16× muted, collapsing a ~2-3 minute break into a few seconds,
-  then restores your normal speed the instant the show resumes. (Verified against
-  live Prime Video.)
-- **URL cleaning** — tracking parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`,
-  and ~35 more) are stripped from links as you navigate, natively via DNR.
-- **Anti-adblock countermeasures** — blocked ad SDKs (googletag, adsbygoogle,
-  ga/gtag) are replaced with quiet stubs so "disable your ad blocker" walls and
-  page errors are far less likely.
-- **Self-updating filters** — a weekly background check fetches what's new in
-  EasyList/EasyPrivacy upstream, diffs it against the compiled-in lists via
-  fingerprints, and applies just the new rules dynamically. Manual "update now"
-  button in Settings, and a toggle to turn the weekly check off.
-- **Element picker** — click "Hide element" in the popup, point at anything on a
-  page, and zap it forever (saved per-site, manageable in Settings).
-- **Per-site toggle & allowlist** — one switch in the popup pauses Aegis on a site.
-- **Live stats** — per-page blocked/hidden counters, badge on the toolbar icon, and
-  a lifetime donut chart split by Ads / Trackers / Custom.
-- **Custom filter rules** — write your own AdBlock-style rules in Settings
-  (`||example-ads.com^`, `@@||goodsite.com^`, `$script,third-party,domain=…`).
-- **Import/export** of all settings as JSON.
-- **100% local.** The extension makes zero network requests of its own.
+## Download
+
+Prebuilt, ready-to-install extensions live in this repo under [`dist/`](dist):
+
+| Browser | Folder | Zip |
+|---|---|---|
+| Chrome / Edge / Brave | [`dist/chrome`](dist/chrome) | download the repo, or grab the folder |
+| Firefox | [`dist/firefox`](dist/firefox) | same |
+
+The easiest way to get everything: click the green **Code ▾** button at the top of this page → **Download ZIP**, then unzip.
+
+---
 
 ## Install
 
-### Chrome / Edge / Brave (from `dist/chrome` or `aegis-chrome-1.0.0.zip`)
-1. Unzip (or use the `dist/chrome` folder directly).
-2. Open `chrome://extensions`, turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select the folder.
+### Chrome / Edge / Brave
+1. Download this repo (green **Code ▾** → **Download ZIP**) and unzip it.
+2. Open **`chrome://extensions`** (or `edge://extensions` / `brave://extensions`).
+3. Turn on **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the **`dist/chrome`** folder.
+5. Done — the shield icon appears in your toolbar. Pin it for quick access.
 
-### Firefox (from `aegis-firefox-1.0.0.zip`)
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…** and pick the zip (or `manifest.json` in `dist/firefox`).
-3. For a permanent install the add-on must be signed by Mozilla — submit the zip at
-   https://addons.mozilla.org/developers/ (free, works for self-distribution too).
-4. Firefox treats site access as optional: after installing, open the add-on's
-   permissions and allow it to run on all sites so cosmetic filtering works everywhere.
+### Firefox
+Firefox requires add-ons to be signed, so there are two paths:
 
-Requires Chrome 121+ / Firefox 128+.
+**Quick (temporary — clears when Firefox restarts):**
+1. Open **`about:debugging#/runtime/this-firefox`**.
+2. Click **Load Temporary Add-on…** and pick `dist/firefox/manifest.json`.
+3. Open the add-on's permissions and **allow it to run on all sites** (Firefox makes site access optional).
 
-## Rebuilding / updating the filter lists
+**Permanent (free signing by Mozilla):**
+1. Zip the **contents** of `dist/firefox` (so `manifest.json` is at the zip root).
+2. Upload it at [addons.mozilla.org/developers](https://addons.mozilla.org/developers/) and choose **"On your own"** (self-distribution).
+3. Mozilla returns a signed `.xpi` you can install permanently and share with anyone.
 
-Filter data is compiled in, so updating = rebuilding (fast):
+**Requires Chrome 121+ / Firefox 128+.**
+
+---
+
+## Features
+
+- **~77,000 network blocking rules** compiled from EasyList + EasyPrivacy + Fanboy
+  Annoyance/Social/Cookie lists into the browser's native `declarativeNetRequest`
+  engine — the browser drops ad/tracker requests itself, with essentially zero JS overhead.
+- **~49,000 cosmetic rules** that hide ad containers, sponsored blocks, cookie-consent
+  banners, newsletter pop-ups, and social widgets.
+- **YouTube video-ad handling** — ad data is pruned from YouTube's player responses
+  before the page reads them, with an auto-skip fallback.
+- **Prime Video ad shortener** — Prime stitches ads into the DRM stream so they can't
+  be *removed*, but it honors playback speed: Aegis detects the ad break and runs it at
+  16× muted, collapsing a 2–3 min break into seconds, then restores normal speed the
+  instant the show resumes. *(Verified against live Prime Video.)*
+- **URL cleaning** — tracking params (`utm_*`, `gclid`, `fbclid`, `msclkid`, +35 more)
+  stripped from links as you navigate.
+- **Anti-adblock countermeasures** — blocked ad SDKs are replaced with quiet stubs so
+  "disable your ad blocker" walls and page errors are far less likely.
+- **Self-updating filters** — a weekly background check pulls what's new upstream and
+  applies it dynamically. Manual "update now" button in Settings.
+- **Element picker** — "Hide element" in the popup lets you point-and-zap anything, saved per-site.
+- **Per-site toggle & allowlist**, **live stats** (per-page + lifetime donut chart),
+  **custom filter rules**, and **settings import/export**.
+- **100% local** — the extension makes zero network requests of its own (aside from the
+  optional filter update you can turn off).
+
+---
+
+## Using it
+
+- Click the **shield icon** for the popup: global on/off, a per-site pause toggle, live
+  counters, and a lifetime chart. The version badge is shown next to the name.
+- On **YouTube** and **Prime Video**, a highlighted strip in the popup confirms the
+  extra module is active on that page.
+- **If Prime ads stop speeding up:** check the popup — make sure the site says
+  **"Protected"**, not **"Paused."** A paused site disables everything on it.
+- **Settings** (gear button) has the annoyance/URL-cleaning toggles, custom rules,
+  allowlist, filter updates, and backup.
+
+---
+
+## Build from source
+
+Filter data is compiled in, so updating the lists = rebuilding (fast):
 
 ```bash
-cd tools
-git clone --depth 1 https://github.com/easylist/easylist.git ../lists/repo   # refresh lists
-python3 convert.py ../lists/repo ../src                                       # compile rules
-python3 build.py                                                              # rebuild dist/ + zips
-node e2e_test.mjs                                                             # optional: verify in headless Chromium
+# from the repo root
+git clone --depth 1 https://github.com/easylist/easylist.git lists/repo   # fetch filter lists
+python3 tools/convert.py lists/repo src                                   # compile rules
+python3 tools/build.py                                                     # assemble dist/chrome + dist/firefox
+node tools/e2e_test.mjs                                                    # optional: verify in headless Chromium
 ```
 
-## Architecture
+Requires Python 3 (with Pillow for icons: `pip install pillow`), Node.js, and `zip`.
+
+---
+
+## Project layout
 
 ```
 src/
-  background.js     service worker / event page: DNR dynamic rules (allowlist +
-                    custom rules), CSS injection, stats, badge, messaging hub
-  content.js        cosmetic bootstrap, hidden-element counting, element picker
-  popup.*           per-site controls + live counters + donut chart
-  options.*         settings, allowlist, custom rules, backup
-  rules/
-    ads_*.json      compiled EasyList network rules (static DNR rulesets)
-    privacy_*.json  compiled EasyPrivacy network rules
-    generic.css     precompiled generic element-hiding stylesheet
-    cosmetic.json   per-domain hide/unhide selectors + exceptions
-    blocked_domains.json  domain sets used for stats counting on Firefox
+  background.js   MV3 worker: dynamic DNR rules (allowlist + custom), CSS injection,
+                  stats, badge, self-update engine, messaging hub
+  content.js      cosmetic bootstrap, hidden-element counting, element picker
+  stubs.js        MAIN-world anti-adblock SDK stubs
+  yt.js           MAIN-world YouTube player-response ad pruning + auto-skip
+  prime.js        MAIN-world Prime Video ad speed-up (hysteresis, flicker-proof)
+  popup.*         per-site controls, live counters, donut chart, version badge
+  options.*       settings, allowlist, custom rules, filter updates, backup
+  rules/          compiled DNR rulesets (ads/privacy/annoy/cleanurl), cosmetic data,
+                  generic stylesheets, and filter fingerprints for self-update
 tools/
-  convert.py        ABP filter syntax -> DNR + cosmetic compiler
-  build.py          assembles dist/chrome + dist/firefox, icons, zips
-  e2e_test.mjs      loads the built extension in Chromium and verifies blocking
+  convert.py      ABP filter syntax → DNR + cosmetic compiler
+  build.py        assembles dist/chrome + dist/firefox, generates icons, zips
+  e2e_test.mjs    loads the built extension in Chromium and verifies blocking
+dist/
+  chrome/         ready-to-load Chrome/Edge/Brave build
+  firefox/        ready-to-load Firefox build
 ```
+
+---
 
 ## Honest limitations
 
-- **Request counts are estimates.** Chrome's MV3 API only exposes matched rules
-  through a quota-limited polling API; Firefox counts via an observational domain
-  match. Cosmetic "hidden" counts sample the most common selectors. The *blocking*
-  itself is always exact — only the counters are approximate.
-- **No YouTube server-side ad skipping.** Ads stitched into the video stream
-  (YouTube, Twitch) can't be removed by request blocking in MV3. Static/banner/
-  tracker requests on those sites are still blocked.
+- **Video ads can't be *removed* on YouTube/Prime** — they're part of the DRM stream.
+  Aegis prunes/auto-skips on YouTube and speeds through on Prime, but a paid "ad-free"
+  tier is the only way to make stitched ads truly disappear. No extension can do more.
+- **Prime speed-up is 16×, not instant** — a 2.5-min break becomes ~9 seconds. And if
+  Amazon ever clamps playback speed during ads (as they do with seeking), it would stop
+  working until updated.
+- **Stat counts are estimates** — MV3 only exposes matched rules through a quota-limited
+  API. The *blocking* is always exact; only the displayed counters are approximate.
 - **Some advanced filter options are skipped** during compilation (`$removeparam`,
-  `$csp`, `$redirect`, regex filters, ABP extended selectors). These are a small
-  fraction of the lists; the converter prints exact skip counts.
-- Filter lists update when you rebuild, not automatically (that's also why there's
-  nothing phoning home).
+  `$csp`, `$redirect`, regex filters, ABP extended selectors) — a small fraction of the lists.
+
+---
 
 ## Credits & license
 
-- Extension code: MIT.
-- Filter data compiled from [EasyList](https://easylist.to) and EasyPrivacy
-  (GPLv3 / CC BY-SA 3.0) — please support those volunteer projects.
+- Extension code: **MIT**.
+- Filter data compiled from [EasyList](https://easylist.to) & EasyPrivacy
+  (GPLv3 / CC BY-SA 3.0). Please support those volunteer projects.
