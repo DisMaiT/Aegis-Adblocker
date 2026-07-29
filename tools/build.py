@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 DIST = os.path.join(ROOT, "dist")
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 rulesets = json.load(open(os.path.join(SRC, "rules", "rulesets.json")))
 
@@ -36,6 +36,12 @@ COMMON = {
         "js": ["yt.js"],
         "run_at": "document_start",
         "world": "MAIN",
+    }, {
+        "matches": ["*://*.primevideo.com/*", "*://*.amazon.com/*", "*://*.amazon.co.uk/*",
+                    "*://*.amazon.de/*", "*://*.amazon.co.jp/*", "*://*.amazon.ca/*"],
+        "js": ["prime.js"],
+        "run_at": "document_start",
+        "world": "MAIN",
     }],
     "declarative_net_request": {"rule_resources": rulesets},
 }
@@ -64,7 +70,7 @@ firefox.update({
     },
 })
 
-FILES = ["background.js", "content.js", "yt.js", "stubs.js", "popup.html", "popup.js",
+FILES = ["background.js", "content.js", "yt.js", "stubs.js", "prime.js", "popup.html", "popup.js",
          "options.html", "options.js"]
 
 def make_icons(icon_dir):

@@ -14,6 +14,11 @@ No accounts, no telemetry, no "please donate" popups — ever. MIT licensed.
 - **YouTube video-ad handling** — ad data is pruned from YouTube's player
   responses before the page reads them, with an auto-skip fallback for
   anything that slips through.
+- **Prime Video ad shortener** — Prime stitches ads into the DRM video stream so
+  they can't be removed, but it honors playback speed: Aegis detects the ad break
+  and runs it at 16× muted, collapsing a ~2-3 minute break into a few seconds,
+  then restores your normal speed the instant the show resumes. (Verified against
+  live Prime Video.)
 - **URL cleaning** — tracking parameters (`utm_*`, `gclid`, `fbclid`, `msclkid`,
   and ~35 more) are stripped from links as you navigate, natively via DNR.
 - **Anti-adblock countermeasures** — blocked ad SDKs (googletag, adsbygoogle,

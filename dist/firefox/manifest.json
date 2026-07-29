@@ -1,7 +1,7 @@
 {
  "name": "Aegis Ad Blocker",
  "short_name": "Aegis",
- "version": "1.1.0",
+ "version": "1.1.1",
  "description": "Fast, free, private ad & tracker blocking with element zapping and live stats. No accounts, no telemetry, no nags.",
  "manifest_version": 3,
  "icons": {
@@ -54,6 +54,21 @@
    ],
    "js": [
     "yt.js"
+   ],
+   "run_at": "document_start",
+   "world": "MAIN"
+  },
+  {
+   "matches": [
+    "*://*.primevideo.com/*",
+    "*://*.amazon.com/*",
+    "*://*.amazon.co.uk/*",
+    "*://*.amazon.de/*",
+    "*://*.amazon.co.jp/*",
+    "*://*.amazon.ca/*"
+   ],
+   "js": [
+    "prime.js"
    ],
    "run_at": "document_start",
    "world": "MAIN"
